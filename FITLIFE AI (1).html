@@ -322,13 +322,33 @@ function lineChart(pts,goal,unit){
  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Wykres: ${unit}">${grid}${goal!=null?`<line x1="36" x2="${W-8}" y1="${y(goal)}" y2="${y(goal)}" stroke="var(--f)" stroke-dasharray="4 4"/><text x="${W-8}" y="${y(goal)-5}" text-anchor="end">cel ${r1(goal)} ${unit}</text>`:''}<path d="${path}" fill="none" stroke="var(--g)" stroke-width="3" stroke-linejoin="round"/>${pts.map(p=>`<circle cx="${x(p)}" cy="${y(p.v)}" r="3.5" fill="var(--g)"/>`).join('')}<text x="36" y="${H-4}">${fmtD(pts[0].d,{day:'numeric',month:'short'})}</text>${pts.length>1?`<text x="${W-8}" y="${H-4}" text-anchor="end">${fmtD(pts[pts.length-1].d,{day:'numeric',month:'short'})}</text>`:''}</svg>`}
 
 /* ---------- AI (wymienny adapter: tu można podłączyć inny model) ---------- */
-let sampleFn=null,imgLimits=null;
 const AI={
- async init(){if(!window.claude)return;try{sampleFn=await claude.use('sample');if(sampleFn){const l=await sampleFn.limits().catch(()=>null);imgLimits=l&&l.images||null}}catch{}},
- canPhoto:()=>!!(sampleFn&&imgLimits),
- canChat:()=>!!sampleFn,
- analyzePhoto(blob){return sampleFn.json(`Na zdjęciu jest posiłek. Rozpoznaj widoczne składniki i oszacuj ich wagę w gramach oraz wartości odżywcze na 100 g. Odpowiedz wyłącznie JSON po polsku w formacie {"dish":"nazwa","note":"krótko o niepewności","items":[{"name":"składnik","grams":120,"kcal":110,"p":23,"f":1.5,"c":0}]} (kcal,p,f,c na 100 g). Uwzględnij prawdopodobny tłuszcz z przygotowania. Jeśli na zdjęciu nie ma jedzenia, zwróć pustą listę items i wyjaśnij w note.`,{images:[blob],cache:false})},
- chat(turns,onText){return sampleFn(turns,{cache:false,onText})}
+ async init(){},
+ canPhoto:()=>false,
+ canChat:()=>true,
+
+ async chat(turns,onText){
+  const response=await fetch(
+   "https://still-king-a45b.miwo-19062013.workers.dev",
+   {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({turns})
+   }
+  );
+
+  const data=await response.json();
+
+  if(!response.ok) throw new Error(data.error||"Błąd AI");
+
+  if(onText) onText({text:data.text});
+
+  return {text:data.text};
+ },
+
+ async analyzePhoto(){
+  throw new Error("Analiza zdjęć będzie dostępna po podłączeniu modelu obsługującego obrazy.");
+ }
 };
 const errText=e=>({not_granted:'Nie wyrażono zgody na użycie AI. Odśwież stronę, aby zapytać ponownie.',rate_limited:'Limit zapytań AI. Spróbuj za chwilę.',image_rejected:'Tego zdjęcia nie da się przeanalizować. Wybierz inne (JPG lub PNG).',invalid_json:'AI zwróciło nieczytelny wynik. Spróbuj ponownie.'}[e&&e.code]||'AI jest teraz niedostępne. Spróbuj ponownie lub dodaj posiłek z bazy.');
 
