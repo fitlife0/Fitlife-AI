@@ -322,9 +322,11 @@ function lineChart(pts,goal,unit){
  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Wykres: ${unit}">${grid}${goal!=null?`<line x1="36" x2="${W-8}" y1="${y(goal)}" y2="${y(goal)}" stroke="var(--f)" stroke-dasharray="4 4"/><text x="${W-8}" y="${y(goal)-5}" text-anchor="end">cel ${r1(goal)} ${unit}</text>`:''}<path d="${path}" fill="none" stroke="var(--g)" stroke-width="3" stroke-linejoin="round"/>${pts.map(p=>`<circle cx="${x(p)}" cy="${y(p.v)}" r="3.5" fill="var(--g)"/>`).join('')}<text x="36" y="${H-4}">${fmtD(pts[0].d,{day:'numeric',month:'short'})}</text>${pts.length>1?`<text x="${W-8}" y="${H-4}" text-anchor="end">${fmtD(pts[pts.length-1].d,{day:'numeric',month:'short'})}</text>`:''}</svg>`}
 
 /* ---------- AI (wymienny adapter: tu można podłączyć inny model) ---------- */
+
 const AI={
  async init(){},
- canPhoto:()=>false,
+
+ canPhoto:()=>true,
  canChat:()=>true,
 
  async chat(turns,onText){
@@ -335,6 +337,52 @@ const AI={
     headers:{"Content-Type":"application/json"},
     body:JSON.stringify({turns})
    }
+  );
+
+  const data=await response.json();
+
+  if(!response.ok) throw new Error(data.error||"Błąd AI");
+
+  if(onText) onText({text:data.text});
+
+  return {text:data.text};
+ },
+
+ async analyzePhoto(blob){
+  const bitmap=await createImageBitmap(blob);
+  const maxSide=1280;
+  const scale=Math.min(1,maxSide/Math.max(bitmap.width,bitmap.height));
+  const canvas=document.createElement("canvas");
+
+  canvas.width=Math.round(bitmap.width*scale);
+  canvas.height=Math.round(bitmap.height*scale);
+
+  const ctx=canvas.getContext("2d");
+  ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+  bitmap.close();
+
+  const image=canvas.toDataURL("image/jpeg",0.82);
+
+  const response=await fetch(
+   "https://still-king-a45b.miwo-19062013.workers.dev",
+   {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body:JSON.stringify({
+     action:"analyzePhoto",
+     image
+    })
+   }
+  );
+
+  const data=await response.json();
+
+  if(!response.ok) throw new Error(data.error||"Błąd analizy zdjęcia");
+
+  return data;
+ }
+};
+
   );
 
   const data=await response.json();
