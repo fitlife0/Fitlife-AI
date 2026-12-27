@@ -382,22 +382,6 @@ const AI={
   return data;
  }
 };
-
-  );
-
-  const data=await response.json();
-
-  if(!response.ok) throw new Error(data.error||"Błąd AI");
-
-  if(onText) onText({text:data.text});
-
-  return {text:data.text};
- },
-
- async analyzePhoto(){
-  throw new Error("Analiza zdjęć będzie dostępna po podłączeniu modelu obsługującego obrazy.");
- }
-};
 const errText=e=>({not_granted:'Nie wyrażono zgody na użycie AI. Odśwież stronę, aby zapytać ponownie.',rate_limited:'Limit zapytań AI. Spróbuj za chwilę.',image_rejected:'Tego zdjęcia nie da się przeanalizować. Wybierz inne (JPG lub PNG).',invalid_json:'AI zwróciło nieczytelny wynik. Spróbuj ponownie.'}[e&&e.code]||'AI jest teraz niedostępne. Spróbuj ponownie lub dodaj posiłek z bazy.');
 
 /* ---------- Interfejs ---------- */
@@ -406,7 +390,7 @@ let toastT;
 function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>e.hidden=true,2600)}
 const sheet=html=>{$('#sheet').innerHTML=html;$('#modal').hidden=false};
 const closeSheet=()=>{$('#modal').hidden=true;$('#sheet').innerHTML='';ui.add=null;ui.edit=null};
-const head=(title,sub,right='')=>`<div class="top"><div><h1>${title}</h1>${sub?`<div class="mut">${sub}</div>`:''}</div>${right}</div>`;
+const head=(title,sub,right='')=>`<di class="top"><div><h1>${title}</h1>${sub?`<div class="mut">${sub}</div>`:''}</div>${right}</div>`;
 const sheetHead=t=>`<div class="top"><h2>${t}</h2><button class="icon" data-a="close" aria-label="Zamknij">✕</button></div>`;
 const tabs=(key,list)=>{const cur=ui.tab[key]||list[0][0];return `<div class="tabs">${list.map(([v,l])=>`<button class="${cur===v?'on':''}" data-a="tab" data-k="${key}" data-v="${v}">${l}</button>`).join('')}</div>`};
 const tabOf=(k,d)=>ui.tab[k]||d;
