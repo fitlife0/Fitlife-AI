@@ -382,7 +382,7 @@ const AI={
   return data;
  }
 };
-const errText=e=>({not_granted:'Nie wyrażono zgody na użycie AI. Odśwież stronę, aby zapytać ponownie.',rate_limited:'Limit zapytań AI. Spróbuj za chwilę.',image_rejected:'Tego zdjęcia nie da się przeanalizować. Wybierz inne (JPG lub PNG).',invalid_json:'AI zwróciło nieczytelny wynik. Spróbuj ponownie.'}[e&&e.code]||'AI jest teraz niedostępne. Spróbuj ponownie lub dodaj posiłek z bazy.');
+const errText=e=>({not_granted:'Nie wyrażono zgody na użycie AI.',rate_limited:'Limit zapytań AI. Spróbuj za chwilę.',image_rejected:'Nieprawidłowe zdjęcie.',invalid_json:'AI zwróciło nieczytelny wynik.'}[e&&e.code]||(e&&e.message?'BŁĄD AI: '+e.message:'Nieznany błąd AI.'));
 
 /* ---------- Interfejs ---------- */
 const ui={view:'dzis',date:today(),tab:{},planDay:0,cal:today().slice(0,7),step:0,draft:null,add:null,edit:null,busy:false,q:''};
