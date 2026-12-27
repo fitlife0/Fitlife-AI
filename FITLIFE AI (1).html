@@ -476,7 +476,7 @@ function offline(q){const l=q.toLowerCase(),left=S.targets.kcal-dayTotal(today()
  else if(l.includes('po tren')){list=list.filter(x=>x.s.p>25);intro='Po treningu: porcja białka i węglowodany.'}
  else{if(left<150)return `Zostało ${r0(left)} kcal. Jeśli nadal czujesz głód, wybierz warzywa i porcję białka. Jeden dzień nieco powyżej celu to nic złego.`;list=list.filter(x=>x.s.kcal<=left+50).sort(()=>Math.random()-.5);intro=`Mieści się w pozostałych ${r0(left)} kcal:`}
  return list.length?intro+'\n\n'+list.slice(0,3).map(x=>`• ${x.r.name}: ${macroLine(x.s)}`).join('\n'):'Nie znalazłem pasującego przepisu dla Twojej diety. Dodaj własny w zakładce Przepisy.'}
-async function ask(q){if(ui.busy)return;S.chat.push({role:'user',content:q});S.chat=S.chat.slice(-16);
+async function ask(q){if(ui.busy)return;S.chat.push({role:'user',content:q});S.chat=S.chat.slice(-8);
  if(!AI.canChat()){S.chat.push({role:'assistant',content:offline(q)});save();render();return}
  ui.busy=true;save();render();
  let turns=S.chat.map(m=>({role:m.role,content:m.content.slice(0,3000)}));while(turns.length&&turns[0].role!=='user')turns.shift();
