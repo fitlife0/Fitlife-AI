@@ -414,8 +414,16 @@ function onboarding(){
  return `<div class="view" style="max-width:600px;margin:0 auto"><div class="brand" style="font:700 30px var(--disp)">FIT<b>LIFE</b> AI</div><p class="mut">Twój osobisty plan żywienia i treningu. Krok ${ui.step+1} z 3.</p><div class="bar"><i style="width:${(ui.step+1)*33.4}%"></i></div><div class="card grid" style="margin-top:16px">${body}<div id="oerr" class="note" hidden></div><div class="row between">${ui.step?'<button class="btn sec" data-a="back">Wstecz</button>':(S.targets?'':'<span></span>')}<button class="btn" data-a="next">${ui.step<2?'Dalej':'Oblicz mój plan'}</button></div></div></div>`}
 const profileFrom=d=>({...d,age:r0(num(d.age)),height:num(d.height),weight:num(d.weight),target:num(d.target),activity:+d.activity,trainings:+d.trainings});
 function validate(){const p=profileFrom(ui.draft);
- if(ui.step===0){if(!(p.age>=13&&p.age<=100))return 'Podaj wiek od 13 do 100 lat.';if(!(p.height>=120&&p.height<=230))return 'Podaj wzrost od 120 do 230 cm.';if(!(p.weight>=30&&p.weight<=300))return 'Podaj wagę od 30 do 300 kg.';if(!(p.target>=30&&p.target<=300))return 'Podaj docelową wagę od 30 do 300 kg.';if(bmi(p.target,p.height)<18.5)return `Ta docelowa waga jest poniżej zdrowego zakresu dla Twojego wzrostu. Najniższa, jaką przyjmuje aplikacja, to ${Math.ceil(18.5*(p.height/100)**2)} kg.`}
- if(ui.step===2&&(!p.goal||!allowedGoal(p,p.goal)))return 'Wybierz cel.';return ''}
+ function validate(){const p=profileFrom(ui.draft);
+ if(ui.step===0){
+ if(!(p.age>=13&&p.age<=100))return 'Podaj wiek od 13 do 100 lat.';
+ if(!(p.height>=120&&p.height<=230))return 'Podaj wzrost od 120 do 230 cm.';
+ if(!(p.weight>=30&&p.weight<=300))return 'Podaj wagę od 30 do 300 kg.';
+ }
+ if(ui.step===2&&p.goal&&!allowedGoal(p,p.goal))return 'Wybrany cel jest niedostępny.';
+ if(ui.step===2&&p.goal&&!(p.target>=30&&p.target<=300))return 'Podaj prawidłową wagę docelową.';
+ if(ui.step===2&&p.goal&&bmi(p.target,p.height)<18.5)return 'Docelowa waga jest poniżej zdrowego zakresu.';
+ return ''}
 
 /* --- widoki --- */
 const mealList=(date,compact)=>MEALS.map((m,i)=>{const list=day(date).meals.filter(x=>x.cat===i);if(compact&&!list.length)return '';
