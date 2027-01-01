@@ -482,18 +482,92 @@ dziennik(){const tb=tabOf('dz','dzien'),d=ui.date;
  if(tb==='tydz'){const ds=Array.from({length:7},(_,i)=>addDays(today(),i-6)),ts=ds.map(dayTotal),log=ts.filter(t=>t.kcal>0),avg=k=>log.length?r0(log.reduce((a,t)=>a+t[k],0)/log.length):0,max=Math.max(S.targets.kcal*1.2,...ts.map(t=>t.kcal));
   body=`<div class="card"><h2>Ostatnie 7 dni</h2><svg class="chart" viewBox="0 0 340 170">${ts.map((t,i)=>{const h=t.kcal/max*130;return `<rect x="${i*48+10}" y="${145-h}" width="32" height="${Math.max(h,2)}" rx="6" fill="${t.kcal?'var(--g)':'var(--line)'}"/><text x="${i*48+26}" y="162" text-anchor="middle">${fmtD(ds[i],{weekday:'short'})}</text>${t.kcal?`<text x="${i*48+26}" y="${140-h}" text-anchor="middle">${r0(t.kcal)}</text>`:''}`}).join('')}<line x1="0" x2="340" y1="${145-S.targets.kcal/max*130}" y2="${145-S.targets.kcal/max*130}" stroke="var(--f)" stroke-dasharray="4 4"/></svg><div class="row between"><span>Dni z wpisami: <b>${log.length}/7</b></span><span>Średnio: <b>${avg('kcal')} kcal</b></span></div><p class="mut">Białko ${avg('p')} g · tłuszcze ${avg('f')} g · węglowodany ${avg('c')} g<br>Treningi: ${S.workouts.filter(w=>w.date>=ds[0]).length} · woda średnio ${r1(ds.reduce((a,x)=>a+(day(x).water||0),0)/7000)} l</p></div>`}
  return head('Dziennik','Historia posiłków')+tabs('dz',[['dzien','Dzień'],['kal','Kalendarz'],['tydz','Tydzień']])+body},
-postepy(){const tb=tabOf('pg','waga'),p=S.profile;let body='';
- if(tb==='waga'){const W=S.weights,start=W.length?W[0].kg:p.weight,cur=curWeight(),diff=cur-start,left=cur-p.target;const sg=x=>(x>0?'+':'')+r1(x)+' kg';
-  body=`<div class="grid two"><div class="card wide"><div class="row between"><div><div class="mut small">Aktualnie</div><div class="big">${r1(cur)} kg</div></div><div><div class="mut small">Od startu (${r1(start)})</div><div class="num" style="font-size:22px">${sg(diff)}</div></div><div><div class="mut small">Do celu (${r1(p.target)})</div><div class="num" style="font-size:22px">${Math.abs(left)<.05?'cel osiągnięty':sg(-left)}</div></div></div>${lineChart(W.map(w=>({d:w.date,v:w.kg})),p.target,'kg')}</div>
-  <div class="card"><h2>Nowy pomiar</h2><form data-f="weight" class="grid"><label>Data<input type="date" name="date" value="${today()}" max="${today()}" required></label><label>Waga (kg)<input name="kg" inputmode="decimal" required></label><button class="btn">Zapisz wagę</button></form></div>
-  <div class="card"><h2>Historia</h2>${[...W].reverse().map(w=>`<div class="item"><span class="grow">${fmtD(w.date)}</span><b class="num">${r1(w.kg)} kg</b><button class="icon" data-a="delW" data-v="${w.date}" aria-label="Usuń">🗑</button></div>`).join('')||'<p class="mut">Brak pomiarów.</p>'}</div></div>`}
- if(tb==='obw'){const F=[['belly','Brzuch'],['chest','Klatka piersiowa'],['arms','Ramiona'],['thighs','Uda']],M=S.measures;
-  body=`<div class="grid two"><div class="card"><h2>Obwody (cm)</h2><form data-f="measure" class="grid"><label>Data<input type="date" name="date" value="${today()}" max="${today()}" required></label><div class="f3">${F.map(([k,l])=>`<label>${l}<input name="${k}" inputmode="decimal"></label>`).join('')}</div><button class="btn">Zapisz obwody</button></form></div>
-  <div class="card"><h2>Historia</h2>${[...M].reverse().map(m=>`<div class="item"><div class="grow"><b>${fmtD(m.date)}</b><div class="small mut">${F.filter(([k])=>m[k]).map(([k,l])=>`${l} ${r1(m[k])}`).join(' · ')}</div></div><button class="icon" data-a="delM" data-v="${m.date}">🗑</button></div>`).join('')||'<p class="mut">Brak pomiarów.</p>'}</div>
-  ${F.map(([k,l])=>{const pts=M.filter(m=>m[k]).map(m=>({d:m.date,v:m[k]}));return pts.length?`<div class="card"><h2>${l}</h2>${lineChart(pts,null,'cm')}</div>`:''}).join('')}</div>`}
- if(tb==='foto')body=`<div class="note ok" style="margin-bottom:14px">Zdjęcia sylwetki zostają tylko w pamięci tej przeglądarki. Nie są wysyłane do chmury ani do AI.</div><div class="grid two">${[['before','Przed'],['after','Po']].map(([k,l])=>{const s=ls.get(PHOTO+k);const ok=s&&s.startsWith('data:image/');return `<div class="card"><h2>${l}</h2>${ok?`<img src="${esc(s)}" alt="Sylwetka ${l}" style="width:100%;border-radius:14px">`:'<p class="mut">Brak zdjęcia.</p>'}<div class="row" style="margin-top:12px"><label class="btn sm" style="color:var(--ink)">${ok?'Zmień':'Dodaj'} zdjęcie<input type="file" accept="image/*" data-body="${k}" hidden></label>${ok?`<button class="btn sm danger" data-a="delPhoto" data-v="${k}">Usuń</button>`:''}</div></div>`}).join('')}</div>`;
- if(tb==='tren')body=`<div class="grid two"><div class="card"><h2>Dodaj trening</h2><form data-f="workout" class="grid"><label>Data<input type="date" name="date" value="${today()}" required></label><label>Rodzaj<select name="type">${['Siłowy','Cardio','Mieszany','Sporty zespołowe','Joga / mobilność'].map(x=>`<option ${x===p.type?'selected':''}>${x}</option>`).join('')}</select></label><label>Czas (min)<input name="min" inputmode="numeric" required></label><label>Notatka<input name="note" placeholder="np. przysiady 4×8, 60 kg"></label><button class="btn">Zapisz trening</button></form></div><div class="card"><h2>Historia treningów</h2>${[...S.workouts].sort((a,b)=>b.date.localeCompare(a.date)).map(w=>`<div class="item"><div class="grow"><b>${esc(w.type)}</b> · ${w.min} min<div class="small mut">${fmtD(w.date)} ${esc(w.note)}</div></div><button class="icon" data-a="delT" data-v="${w.id}">🗑</button></div>`).join('')||'<p class="mut">Brak treningów.</p>'}</div></div>`;
- return head('Moje postępy','')+tabs('pg',[['waga','Waga'],['obw','Obwody'],['foto','Sylwetka'],['tren','Treningi']])+body},
+
+postepy(){
+ const tb=tabOf('pg','waga'),p=S.profile;
+ const health=p.goal==='utrzymanie';
+ let body='';
+
+ if(tb==='waga'){
+  const W=S.weights;
+  const start=W.length?W[0].kg:p.weight;
+  const cur=curWeight();
+  const diff=cur-start;
+  const left=health?null:cur-p.target;
+  const sg=x=>(x>0?'+':'')+r1(x)+' kg';
+
+  body=`<div class="grid two">
+  <div class="card wide">
+  <div class="row between">
+  <div><div class="mut small">Aktualnie</div><div class="big">${r1(cur)} kg</div></div>
+  <div><div class="mut small">Od startu (${r1(start)})</div><div class="num" style="font-size:22px">${sg(diff)}</div></div>
+  ${health?'':`<div><div class="mut small">Do celu (${r1(p.target)})</div><div class="num" style="font-size:22px">${Math.abs(left)<.05?'cel osiągnięty':sg(-left)}</div></div>`}
+  </div>
+  ${lineChart(W.map(w=>({d:w.date,v:w.kg})),health?null:p.target,'kg')}
+  ${health?'<p class="small mut">Obserwuj zmiany swojej wagi bez narzuconego celu.</p>':''}
+  </div>
+
+  <div class="card">
+  <h2>Nowy pomiar</h2>
+  <form data-f="weight" class="grid">
+  <label>Data<input type="date" name="date" value="${today()}" max="${today()}" required></label>
+  <label>Waga (kg)<input name="kg" inputmode="decimal" required></label>
+  <button class="btn">Zapisz wagę</button>
+  </form>
+  </div>
+
+  <div class="card">
+  <h2>Historia</h2>
+  ${[...W].reverse().map(w=>`<div class="item"><span class="grow">${fmtD(w.date)}</span><b class="num">${r1(w.kg)} kg</b><button class="icon" data-a="delW" data-v="${w.date}" aria-label="Usuń">🗑</button></div>`).join('')||'<p class="mut">Brak pomiarów.</p>'}
+  </div>
+  </div>`;
+ }
+
+ if(tb==='obw'){
+  const F=[['belly','Brzuch'],['chest','Klatka piersiowa'],['arms','Ramiona'],['thighs','Uda']],M=S.measures;
+  body=`<div class="grid two">
+  <div class="card">
+  <h2>Obwody (cm)</h2>
+  <form data-f="measure" class="grid">
+  <label>Data<input type="date" name="date" value="${today()}" max="${today()}" required></label>
+  <div class="f3">${F.map(([k,l])=>`<label>${l}<input name="${k}" inputmode="decimal"></label>`).join('')}</div>
+  <button class="btn">Zapisz obwody</button>
+  </form>
+  </div>
+  <div class="card">
+  <h2>Historia</h2>
+  ${[...M].reverse().map(m=>`<div class="item"><div class="grow"><b>${fmtD(m.date)}</b><div class="small mut">${F.filter(([k])=>m[k]).map(([k,l])=>`${l} ${r1(m[k])}`).join(' · ')}</div></div><button class="icon" data-a="delM" data-v="${m.date}">🗑</button></div>`).join('')||'<p class="mut">Brak pomiarów.</p>'}
+  </div>
+  ${F.map(([k,l])=>{const pts=M.filter(m=>m[k]).map(m=>({d:m.date,v:m[k]}));return pts.length?`<div class="card"><h2>${l}</h2>${lineChart(pts,null,'cm')}</div>`:''}).join('')}
+  </div>`;
+ }
+
+ if(tb==='foto')body=`<div class="note ok" style="margin-bottom:14px">Zdjęcia sylwetki zostają tylko w pamięci tej przeglądarki. Nie są wysyłane do chmury ani do AI.</div>
+ <div class="grid two">
+ ${[['before','Przed'],['after','Po']].map(([k,l])=>{const s=ls.get(PHOTO+k);const ok=s&&s.startsWith('data:image/');return `<div class="card"><h2>${l}</h2>${ok?`<img src="${esc(s)}" alt="Sylwetka ${l}" style="width:100%;border-radius:14px">`:'<p class="mut">Brak zdjęcia.</p>'}<div class="row" style="margin-top:12px"><label class="btn sm" style="color:var(--ink)">${ok?'Zmień':'Dodaj'} zdjęcie<input type="file" accept="image/*" data-body="${k}" hidden></label>${ok?`<button class="btn sm danger" data-a="delPhoto" data-v="${k}">Usuń</button>`:''}</div></div>`}).join('')}
+ </div>`;
+
+ if(tb==='tren')body=`<div class="grid two">
+ <div class="card">
+ <h2>Dodaj trening</h2>
+ <form data-f="workout" class="grid">
+ <label>Data<input type="date" name="date" value="${today()}" required></label>
+ <label>Rodzaj<select name="type">${['Siłowy','Cardio','Mieszany','Sporty zespołowe','Joga / mobilność'].map(x=>`<option ${x===p.type?'selected':''}>${x}</option>`).join('')}</select></label>
+ <label>Czas (min)<input name="min" inputmode="numeric" required></label>
+ <label>Notatka<input name="note" placeholder="np. przysiady 4×8, 60 kg"></label>
+ <button class="btn">Zapisz trening</button>
+ </form>
+ </div>
+ <div class="card">
+ <h2>Historia treningów</h2>
+ ${[...S.workouts].sort((a,b)=>b.date.localeCompare(a.date)).map(w=>`<div class="item"><div class="grow"><b>${esc(w.type)}</b> · ${w.min} min<div class="small mut">${fmtD(w.date)} ${esc(w.note)}</div></div><button class="icon" data-a="delT" data-v="${w.id}">🗑</button></div>`).join('')||'<p class="mut">Brak treningów.</p>'}
+ </div>
+ </div>`;
+
+ return head('Moje postępy','')+
+ tabs('pg',[['waga','Waga'],['obw','Obwody'],['foto','Sylwetka'],['tren','Treningi']])+body
+},
+
 profil(){const p=S.profile,T=S.targets;
  return head('Profil',`${p.age} lat · ${r0(p.height)} cm · ${r1(curWeight())} kg · ${esc(p.diet)}`)+`<div class="grid two">
  <div class="card"><h2>Twój cel</h2><div class="grid">${Object.entries(GOALS).map(([k,[n,s]])=>`<button class="choice ${p.goal===k?'on':''}" data-a="setGoal" data-v="${k}" ${allowedGoal({...p,weight:curWeight()},k)?'':'disabled'}><b>${n}</b><br><span class="small mut">${s}</span></button>`).join('')}</div></div>
