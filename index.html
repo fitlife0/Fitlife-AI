@@ -431,11 +431,49 @@ const mealList=(date,compact)=>MEALS.map((m,i)=>{const list=day(date).meals.filt
 const waterCard=d=>{const w=day(d).water||0,g=S.targets.water;return `<div class="card"><h2>💧 Woda</h2><div class="row between"><span class="big" style="font-size:28px">${r1(w/1000)} l</span><span class="mut">cel ${r1(g/1000)} l</span></div><div class="bar"><i style="width:${clamp(w/g*100,0,100)}%;background:var(--p)"></i></div><div class="row" style="margin-top:12px"><button class="btn sm" data-a="water" data-v="250">+250 ml</button><button class="btn sm" data-a="water" data-v="500">+500 ml</button><button class="btn sm sec" data-a="water" data-v="-250">−250 ml</button></div></div>`};
 const macros=t=>`<div class="grid">${bar('Białko',t.p,S.targets.p,'var(--p)')}${bar('Tłuszcze',t.f,S.targets.f,'var(--f)')}${bar('Węglowodany',t.c,S.targets.c,'var(--c)')}</div>`;
 const VIEWS={
-dzis(){const d=today(),t=dayTotal(d),T=S.targets,pd=S.plan&&S.plan.days.find(x=>x.date===d),next=pd&&pd.meals.find(m=>!m.eaten);
- return head('Dzisiaj',`${fmtD(d,{weekday:'long',day:'numeric',month:'long'})} · ${GOALS[S.profile.goal][0]}`,'<button class="btn" data-a="add" data-v="-1">📷 Dodaj</button>')+
- `<div class="grid two"><div class="card wide"><div class="ringbox">${ring(t.kcal,T.kcal)}<div class="grid grow" style="min-width:220px"><div class="row between"><div><div class="mut small">Cel</div><div class="num" style="font-size:20px">${T.kcal}</div></div><div><div class="mut small">Zjedzone</div><div class="num" style="font-size:20px">${r0(t.kcal)}</div></div><div><div class="mut small">Pozostało</div><div class="num" style="font-size:20px">${r0(T.kcal-t.kcal)}</div></div></div>${macros(t)}</div></div></div>
- ${waterCard(d)}<div class="card"><h2>Następny posiłek z planu</h2>${next?`<div class="row">${plate(next.ing,next.rid)}<div class="grow"><b>${esc(next.name)}</b><div class="small mut">${MEALS[next.slot]} · ${macroLine(sum(ingItems(next.ing)))}</div></div></div><div class="row" style="margin-top:12px"><button class="btn sm" data-a="eat" data-v="${next.id}">Zjedzone</button><button class="btn sm sec" data-a="go" data-v="plan">Zobacz plan</button></div>`:`<p class="mut">${pd?'Plan na dziś zrealizowany.':'Nie masz planu na dziś.'}</p><button class="btn sm" data-a="go" data-v="plan">Plan diety</button>`}</div></div>
- <h2 style="margin:20px 0 10px">Dzisiejsze posiłki</h2><div class="grid">${day(d).meals.length?mealList(d,true):'<div class="card mut">Jeszcze nic tu nie ma. Dodaj pierwszy posiłek przyciskiem „Dodaj”.</div>'}</div>`},
+dzis(){
+ const d=today(),t=dayTotal(d),T=S.targets;
+ const health=S.profile.goal==='utrzymanie';
+ const pd=S.plan&&S.plan.days.find(x=>x.date===d);
+ const next=pd&&pd.meals.find(m=>!m.eaten);
+
+ const summary=health
+ ? `<div class="card wide">
+ <div class="mut small">Zjedzone dzisiaj</div>
+ <div class="num" style="font-size:28px">${r0(t.kcal)} kcal</div>
+ ${macros(t)}
+ </div>`
+ : `<div class="card wide">
+ <div class="ringbox">${ring(t.kcal,T.kcal)}
+ <div class="grid grow" style="min-width:220px">
+ <div class="row between">
+ <div><div class="mut small">Cel</div><div class="num" style="font-size:20px">${T.kcal}</div></div>
+ <div><div class="mut small">Zjedzone</div><div class="num" style="font-size:20px">${r0(t.kcal)}</div></div>
+ <div><div class="mut small">Pozostało</div><div class="num" style="font-size:20px">${r0(T.kcal-t.kcal)}</div></div>
+ </div>
+ ${macros(t)}
+ </div></div>
+ </div>`;
+
+ return head('Dzisiaj',`${fmtD(d,{weekday:'long',day:'numeric',month:'long'})} · ${health?'Zdrowy styl życia':GOALS[S.profile.goal][0]}`,'<button class="btn" data-a="add" data-v="-1">📷 Dodaj</button>')+
+ `<div class="grid two">
+ ${summary}
+ ${waterCard(d)}
+ <div class="card">
+ <h2>Następny posiłek z planu</h2>
+ ${next?`<div class="row">${plate(next.ing,next.rid)}
+ <div class="grow"><b>${esc(next.name)}</b>
+ <div class="small mut">${MEALS[next.slot]} · ${macroLine(sum(ingItems(next.ing)))}</div>
+ </div></div>
+ <div class="row" style="margin-top:12px">
+ <button class="btn sm" data-a="eat" data-v="${next.id}">Zjedzone</button>
+ <button class="btn sm sec" data-a="go" data-v="plan">Zobacz plan</button>
+ </div>`:`<p class="mut">${pd?'Plan na dziś zrealizowany.':'Nie masz planu na dziś.'}</p>
+ <button class="btn sm" data-a="go" data-v="plan">Plan diety</button>`}
+ </div></div>
+ <h2 style="margin:20px 0 10px">Dzisiejsze posiłki</h2>
+ <div class="grid">${day(d).meals.length?mealList(d,true):'<div class="card mut">Jeszcze nic tu nie ma. Dodaj pierwszy posiłek przyciskiem „Dodaj”.</div>'}</div>`;
+},
 dziennik(){const tb=tabOf('dz','dzien'),d=ui.date;
  let body='';
  if(tb==='dzien'){const t=dayTotal(d);body=`<div class="row between" style="margin-bottom:12px"><button class="icon" data-a="day" data-v="-1" aria-label="Poprzedni dzień">‹</button><b>${d===today()?'Dzisiaj, ':''}${fmtD(d)}</b><button class="icon" data-a="day" data-v="1" aria-label="Następny dzień">›</button></div><div class="grid"><div class="card"><div class="row between"><b class="num">${r0(t.kcal)} / ${S.targets.kcal} kcal</b><span class="mut small">błonnik ${r0(t.fib)} g</span></div><div style="margin-top:10px">${macros(t)}</div></div>${mealList(d)}${waterCard(d)}</div>`}
