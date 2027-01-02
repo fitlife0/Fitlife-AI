@@ -593,13 +593,48 @@ function openAdd(cat,seed){const h=new Date().getHours();
  ui.add={cat:cat>=0?cat:h<10?0:h<12?1:h<15?2:h<17?3:h<21?4:5,date:ui.view==='dziennik'?ui.date:today(),mode:'foto',items:[],name:'',src:'',editId:null,photo:null,url:'',busy:false,msg:'',...seed};ui.q='';drawAdd()}
 function itemsEditor(items){return items.map((x,i)=>`<div class="item" style="flex-wrap:wrap"><input class="grow" style="flex-basis:140px" value="${esc(x.name)}" ${ui.edit?'readonly':''} data-iname="${i}" aria-label="Nazwa składnika"><input style="width:80px" inputmode="decimal" value="${x.grams}" data-ig="${i}" aria-label="Gramy"><span>g</span><button class="icon" data-a="delItem" data-v="${i}" aria-label="Usuń składnik">✕</button><div class="small mut" style="flex-basis:100%" id="im${i}">${macroLine(sum([x]))}</div></div>`).join('')}
 const totalLine=items=>`<div class="note ok"><b>Razem: ${macroLine(sum(items))}</b></div>`;
-function drawAdd(){const a=ui.add;
+function mealQuality(items){
+ if(!items||!items.length)return '';
+
+ const names=items.map(x=>String(x.name||'').toLowerCase()).join(' ');
+ const t=sum(items);
+
+ const veg=['brokuł','pomidor','ogórek','marchew','papryk','szpinak','sałat','cukini','kalafior','kapust','warzyw','burak','rzodkiew'];
+ const fruit=['jabłk','banan','truskawk','borówk','malin','pomarańcz','gruszk','kiwi','owoc'];
+ const protein=['kurczak','indyk','wołow','wieprz','ryb','łosoś','tuńczyk','jaj','tofu','soczew','fasol','ciecierzyc','twaróg','skyr','jogurt','ser','krewet'];
+
+ const hasVeg=veg.some(x=>names.includes(x));
+ const hasFruit=fruit.some(x=>names.includes(x));
+ const hasProtein=protein.some(x=>names.includes(x));
+
+ const notes=[];
+
+ if(hasVeg)notes.push('Zawiera rozpoznane warzywa.');
+ else notes.push('Warto dodać porcję warzyw.');
+
+ if(hasFruit)notes.push('Zawiera rozpoznane owoce.');
+
+ if(hasProtein)notes.push('Zawiera rozpoznane źródło białka.');
+ else notes.push('Warto dodać źródło białka.');
+
+ if(t.p>=15)notes.push('Dostarcza przynajmniej 15 g białka.');
+ if(t.kcal>0&&t.p/t.kcal>=0.06)notes.push('Ma dobry udział białka w stosunku do energii.');
+
+ return `<div class="note" style="margin-top:10px">
+ <b>🥗 Ocena jakości posiłku</b>
+ <ul style="margin:8px 0 0;padding-left:20px">
+ ${notes.map(x=>`<li>${x}</li>`).join('')}
+ </ul>
+ <p class="small mut">To orientacyjna analiza na podstawie rozpoznanych nazw składników i makroskładników. Nie określa dokładnej zawartości witamin, soli ani stopnia przetworzenia.</p>
+ </div>`;
+}
+ function drawAdd(){const a=ui.add;
  const picker=`<input id="q" data-q="pick" placeholder="Szukaj składnika" value="${esc(ui.q)}" aria-label="Szukaj składnika"><div id="qres">${results('pick')}</div>`;
  let top='';
  if(a.mode==='foto')top=`<div class="row"><label class="btn" style="color:var(--ink)">📷 Zrób zdjęcie<input type="file" accept="image/*" capture="environment" data-food hidden></label><label class="btn sec" style="color:var(--fg)">🖼️ Z galerii<input type="file" accept="image/*" data-food hidden></label></div>${a.url?`<div class="photo-wave ${a.busy?'active':''}" style="position:relative;display:inline-block;overflow:hidden;border-radius:14px;max-width:100%">
 <img src="${a.url}" alt="Zdjęcie posiłku" style="display:block;max-height:200px;max-width:100%;border-radius:14px">
 </div>${a.busy?'<style>.photo-wave.active img{animation:photoPulse 2s ease-in-out infinite alternate}.photo-wave.active:after{content:"";position:absolute;inset:-50%;background:radial-gradient(circle,rgba(60,255,150,.25),transparent 40%);animation:photoGlow 3s ease-in-out infinite alternate;pointer-events:none}@keyframes photoPulse{from{transform:scale(1);filter:brightness(1)}to{transform:scale(1.045);filter:brightness(1.2)}}@keyframes photoGlow{from{transform:translate(-15%,-10%) scale(.8)}to{transform:translate(15%,10%) scale(1.2)}}</style>':''}`:''}
-  ${a.busy?'<div class="note ok">Analizuję zdjęcie. Może to potrwać do minuty…</div>':a.photo&&AI.canPhoto()?'<button class="btn" data-a="analyze">✨ Analizuj zdjęcie (AI)</button>':''}
+  ${a.busy?'<div class="note ok">Analizuję zdjęcie. Może eto potrwać do minuty…</div>':a.photo&&AI.canPhoto()?'<button class="btn" data-a="analyze">✨ Analizuj zdjęcie (AI)</button>':''}
   ${!AI.canPhoto()?'<div class="note"><b>Rozpoznawanie zdjęć nie jest tu podłączone.</b> Działa po otwarciu aplikacji w Claude. Możesz zobaczyć przykładowy wynik albo dodać składniki ręcznie.</div><button class="btn sec" data-a="demo">Pokaż przykład (nie analizuje zdjęcia)</button>':'<div class="small mut">Zdjęcie trafia do Claude tylko po kliknięciu „Analizuj”. Wynik to szacunek.</div>'}`;
  if(a.mode==='baza')top=picker;
  if(a.mode==='szybko')top=`<form data-f="quick" class="grid"><input name="name" placeholder="Nazwa dania" required aria-label="Nazwa dania"><div class="f3">${[['kcal','kcal'],['p','Białko g'],['f','Tłuszcze g'],['c','Węgle g']].map(([k,l])=>`<label>${l} (porcja)<input name="${k}" inputmode="decimal" required></label>`).join('')}</div><button class="btn sec">Dodaj pozycję</button></form>`;
@@ -607,7 +642,7 @@ function drawAdd(){const a=ui.add;
  sheet(sheetHead(a.editId?'Edytuj posiłek':'Dodaj posiłek')+`<div class="grid"><div class="f3"><label>Pora<select data-add="cat">${MEALS.map((m,i)=>`<option value="${i}" ${i===a.cat?'selected':''}>${m}</option>`).join('')}</select></label><label>Data<input type="date" data-add="date" value="${a.date}"></label></div>
  <div class="tabs" style="margin:0">${[['foto','Zdjęcie AI'],['baza','Baza'],['szybko','Ręcznie'],['fav','Ulubione']].map(([v,l])=>`<button class="${a.mode===v?'on':''}" data-a="amode" data-v="${v}">${l}</button>`).join('')}</div>${top}
  ${a.msg?`<div class="note">${esc(a.msg)}</div>`:''}
- ${a.items.length?`<div><h3>Sprawdź i popraw</h3>${itemsEditor(a.items)}</div><div id="total">${totalLine(a.items)}</div>${a.mode!=='baza'?'<button class="btn sm sec" data-a="amode" data-v="baza">＋ Dodaj składnik z bazy</button>':''}<label>Nazwa posiłku<input data-add="name" value="${esc(a.name)}" placeholder="${esc(a.items.map(x=>x.name).slice(0,2).join(', '))}"></label><button class="btn" data-a="saveMeal">Zapisz posiłek</button>`:''}</div>`)}
+ ${a.items.length?`<div><h3>Sprawdź i popraw</h3>${itemsEditor(a.items)}</div><div id="total">${totalLine(a.items)}${mealQuality(a.items)}</div>${a.mode!=='baza'?'<button class="btn sm sec" data-a="amode" data-v="baza">＋ Dodaj składnik z bazy</button>':''}<label>Nazwa posiłku<input data-add="name" value="${esc(a.name)}" placeholder="${esc(a.items.map(x=>x.name).slice(0,2).join(', '))}"></label><button class="btn" data-a="saveMeal">Zapisz posiłek</button>`:''}</div>`)}
 function openPlanEdit(m){ui.edit={id:m.id,name:m.name,items:ingItems(m.ing),steps:(m.steps||[]).join('\n'),recipe:false};drawEdit()}
 function drawEdit(){const e=ui.edit;
  sheet(sheetHead(e.recipe?'Własny przepis':'Edytuj posiłek z planu')+`<div class="grid"><label>Nazwa<input data-ed="name" value="${esc(e.name)}"></label><div>${itemsEditor(e.items)}</div><div id="total">${totalLine(e.items)}</div><input id="q" data-q="pick" placeholder="Dodaj składnik" value="${esc(ui.q)}" aria-label="Dodaj składnik"><div id="qres">${ui.q?results('pick'):''}</div><label>Przygotowanie (każdy krok w nowej linii)<textarea data-ed="steps" rows="4">${esc(e.steps)}</textarea></label>${e.recipe?`<label>Rodzaj posiłku<select data-ed="types"><option value="s">Śniadanie</option><option value="o">Obiad</option><option value="k">Kolacja</option><option value="p">Przekąska</option></select></label>`:''}<div id="eerr" class="note" hidden></div><button class="btn" data-a="saveEdit">Zapisz</button></div>`)}
